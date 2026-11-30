@@ -50,7 +50,7 @@ export function HeroAnimatedContent() {
       <div className="lg:col-span-7 space-y-6">
         <div className="hero-stagger inline-flex flex-wrap items-center gap-2 rounded-full bg-white/90 border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs">
           <MapPin className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
-          <span>GVMC Ward 18 – MVP Colony, Visakhapatnam</span>
+          <span>Universal Street Support • • Piloted in GVMC Ward 18 MVP VSP</span>
           <span className="text-slate-300">•</span>
           <span>Potholes &amp; Garbage</span>
         </div>

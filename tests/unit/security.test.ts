@@ -4,19 +4,31 @@ import { isWithinWard18, CreateReportInputSchema } from "../../src/lib/domain/lo
 import { detectImageSignature, sanitizeAndPrepareEvidence } from "../../src/lib/security/media";
 
 describe("CivicProof Batch 2 — Locality & Media Safety Guards", () => {
-  it("accepts coordinates inside GVMC Ward 18 and rejects locations outside it", () => {
+  it("accepts valid global coordinates across cities and rejects out-of-range lat/lng", () => {
     expect(isWithinWard18(17.742, 83.336)).toBe(true);
-    expect(isWithinWard18(12.9716, 77.5946)).toBe(false); // Bengaluru rejected
 
-    const invalid = CreateReportInputSchema.safeParse({
+    const validHyd = CreateReportInputSchema.safeParse({
       category: "pothole",
-      title: "Outside ward test",
-      description: "Trying to submit outside MVP Colony ward bounds.",
-      lat: 12.9716,
-      lng: 77.5946,
+      title: "Deep crater near Madhapur",
+      description: "Large damaged patch beside metro pillar 42.",
+      lat: 17.4483,
+      lng: 78.3915,
+      city: "Hyderabad",
+      area_or_ward: "Madhapur",
       ai_consent_acknowledged: true,
     });
-    expect(invalid.success).toBe(false);
+    expect(validHyd.success).toBe(true);
+
+    const invalidCoords = CreateReportInputSchema.safeParse({
+      category: "pothole",
+      title: "Impossible coordinate test",
+      description: "Latitude 95 does not exist on Earth.",
+      lat: 95,
+      lng: 210,
+      city: "Nowhere",
+      ai_consent_acknowledged: true,
+    });
+    expect(invalidCoords.success).toBe(false);
   });
 
   it("rejects spoofed text/HTML files disguised with a .jpg extension via magic-byte check", async () => {

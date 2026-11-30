@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { CreateReportInputSchema } from "@/lib/domain/locality";
+import { CreateReportInputSchema, resolveMunicipalAuthority } from "@/lib/domain/locality";
 import { sanitizeAndPrepareEvidence } from "@/lib/security/media";
 import { screenSingleUpload } from "@/lib/ai/intake-guard";
 
@@ -45,6 +45,9 @@ export async function POST(request: Request) {
       description: formData.get("description"),
       lat: formData.get("lat"),
       lng: formData.get("lng"),
+      city: formData.get("city") ?? "",
+      area_or_ward: formData.get("area_or_ward") ?? "",
+      street_address: formData.get("street_address") ?? "",
       landmark: formData.get("landmark") ?? "",
       external_ref_id: formData.get("external_ref_id") ?? "",
       external_status: formData.get("external_status") ?? "unknown",
@@ -104,13 +107,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Insert report row (RLS verifies owner_id = auth.uid())
+    // 3. Resolve municipal authority & insert report row (RLS verifies owner_id = auth.uid())
+    const authority = resolveMunicipalAuthority(parsed.data.city, parsed.data.area_or_ward);
+
     const { data: report, error: reportError } = await supabase
       .from("reports")
       .insert({
         id: reportId,
         owner_id: user.id,
         ...parsed.data,
+        locality_id: authority.id,
+        authority_name: authority.authorityName,
+        authority_source_url: authority.portalUrl,
       })
       .select()
       .single();
@@ -150,7 +158,7 @@ export async function POST(request: Request) {
       report_id: reportId,
       owner_id: user.id,
       event_type: "report_created",
-      summary: `Report created in ${parsed.data.category} with sanitized Before photo (EXIF stripped, intake check: ${intake.status.replaceAll("_", " ")}).`,
+      summary: `Report created in ${parsed.data.category} (${parsed.data.city}) with sanitized Before photo (EXIF stripped, intake check: ${intake.status.replaceAll("_", " ")}).`,
       metadata: {
         sha256_prefix: sanitized.sha256Hash.slice(0, 12),
         external_status: parsed.data.external_status,
@@ -158,6 +166,7 @@ export async function POST(request: Request) {
         intake_engine: intake.engineUsed,
         pii_flagged_at_upload: intake.piiFlagged,
         had_exif_metadata: sanitized.hadExifMetadata,
+        authority_id: authority.id,
       },
     });
 

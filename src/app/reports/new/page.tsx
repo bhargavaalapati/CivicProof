@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CONFIGURED_LOCALITY } from "@/lib/domain/contracts";
-import { MapPin, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { WorkspaceNav } from "@/components/ui/WorkspaceNav";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EvidencePhotoDropzone } from "@/components/evidence/EvidencePhotoDropzone";
+import { UniversalLocationPicker } from "@/components/reports/UniversalLocationPicker";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const DRAFT_STORAGE_KEY = "civicproof_new_report_draft_v1";
@@ -17,6 +17,9 @@ interface DraftState {
   description: string;
   lat: number;
   lng: number;
+  city: string;
+  area_or_ward: string;
+  street_address: string;
   landmark: string;
   external_ref_id: string;
   external_status: "unknown" | "submitted_by_user" | "acknowledged" | "marked_resolved";
@@ -28,6 +31,9 @@ const DEFAULT_DRAFT: DraftState = {
   description: "",
   lat: 17.742,
   lng: 83.3365,
+  city: "Visakhapatnam",
+  area_or_ward: "MVP Colony",
+  street_address: "",
   landmark: "",
   external_ref_id: "",
   external_status: "submitted_by_user",
@@ -49,7 +55,7 @@ export default function NewReportPage() {
         const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<DraftState>;
-          if (parsed.title || parsed.description || parsed.landmark) {
+          if (parsed.title || parsed.description || parsed.landmark || parsed.street_address) {
             setDraft({ ...DEFAULT_DRAFT, ...parsed });
             setRestoredNotice(true);
           }
@@ -68,20 +74,6 @@ export default function NewReportPage() {
       // Ignore storage quota errors
     }
   }, [draft]);
-
-  const { minLat, maxLat, minLng, maxLng } = CONFIGURED_LOCALITY.bounds;
-
-  function handleWardPinClick(e: React.MouseEvent<HTMLDivElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const xRatio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const yRatio = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const newLng = Number((minLng + xRatio * (maxLng - minLng)).toFixed(5));
-    const newLat = Number((maxLat - yRatio * (maxLat - minLat)).toFixed(5));
-    setDraft((prev) => ({ ...prev, lat: newLat, lng: newLng }));
-  }
-
-  const pinLeftPct = Math.min(100, Math.max(0, ((draft.lng - minLng) / (maxLng - minLng)) * 100));
-  const pinTopPct = Math.min(100, Math.max(0, ((maxLat - draft.lat) / (maxLat - minLat)) * 100));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -104,6 +96,9 @@ export default function NewReportPage() {
       fd.append("description", draft.description);
       fd.append("lat", String(draft.lat));
       fd.append("lng", String(draft.lng));
+      fd.append("city", draft.city);
+      fd.append("area_or_ward", draft.area_or_ward);
+      fd.append("street_address", draft.street_address);
       fd.append("landmark", draft.landmark);
       fd.append("external_ref_id", draft.external_ref_id);
       fd.append("external_status", draft.external_status);
@@ -152,7 +147,7 @@ export default function NewReportPage() {
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
             <h1 className="text-2xl font-bold mb-1">Start a Civic Evidence Record</h1>
             <p className="text-sm text-slate-600 mb-5">
-              Supported locality: <strong>{CONFIGURED_LOCALITY.name}</strong>. Categories: pothole or garbage only.
+              Drop a pin on any street or search your locality. Categories: pothole or garbage.
             </p>
 
             {restoredNotice && (
@@ -222,68 +217,17 @@ export default function NewReportPage() {
                 />
               </div>
 
-              {/* Manual Ward 18 Pin Picker */}
-              <div>
-                <span className="block text-sm font-medium text-slate-800 mb-1">
-                  Confirm Location Inside GVMC Ward 18 (Click grid or enter coordinates)
-                </span>
-                <div
-                  onClick={handleWardPinClick}
-                  role="application"
-                  aria-label="Ward 18 coordinate selector"
-                  className="relative h-44 rounded-xl border border-slate-300 bg-slate-100 cursor-crosshair overflow-hidden mb-2"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px)",
-                    backgroundSize: "28px 28px",
-                  }}
-                >
-                  <span className="absolute top-2 left-2 text-[11px] bg-white/90 px-2 py-0.5 rounded border border-slate-200 text-slate-700">
-                    GVMC Ward 18 – MVP Colony Bounds
-                  </span>
-                  <div
-                    className="absolute -translate-x-1/2 -translate-y-full text-blue-700 pointer-events-none"
-                    style={{ left: `${pinLeftPct}%`, top: `${pinTopPct}%` }}
-                  >
-                    <MapPin className="w-7 h-7 fill-blue-600 text-white drop-shadow" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="lat" className="block text-xs text-slate-600 mb-1">
-                      Latitude ({minLat}–{maxLat})
-                    </label>
-                    <input
-                      id="lat"
-                      type="number"
-                      step="0.00001"
-                      min={minLat}
-                      max={maxLat}
-                      required
-                      value={draft.lat}
-                      onChange={(e) => setDraft((p) => ({ ...p, lat: Number(e.target.value) }))}
-                      className="w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="lng" className="block text-xs text-slate-600 mb-1">
-                      Longitude ({minLng}–{maxLng})
-                    </label>
-                    <input
-                      id="lng"
-                      type="number"
-                      step="0.00001"
-                      min={minLng}
-                      max={maxLng}
-                      required
-                      value={draft.lng}
-                      onChange={(e) => setDraft((p) => ({ ...p, lng: Number(e.target.value) }))}
-                      className="w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
+              {/* Universal OpenStreetMap + Search + Authority Picker */}
+              <UniversalLocationPicker
+                value={{
+                  lat: draft.lat,
+                  lng: draft.lng,
+                  city: draft.city,
+                  area_or_ward: draft.area_or_ward,
+                  street_address: draft.street_address,
+                }}
+                onChange={(loc) => setDraft((prev) => ({ ...prev, ...loc }))}
+              />
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
@@ -294,7 +238,7 @@ export default function NewReportPage() {
                     id="landmark"
                     value={draft.landmark}
                     onChange={(e) => setDraft((p) => ({ ...p, landmark: e.target.value }))}
-                    placeholder="e.g., Sector 4 Rythu Bazaar corner"
+                    placeholder="e.g., Beside Metro Pillar 42 / Rythu Bazaar corner"
                     className="w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
                   />
                 </div>
@@ -306,7 +250,7 @@ export default function NewReportPage() {
                     id="external_ref_id"
                     value={draft.external_ref_id}
                     onChange={(e) => setDraft((p) => ({ ...p, external_ref_id: e.target.value }))}
-                    placeholder="e.g., GVMC-2026-4412"
+                    placeholder="e.g., GVMC-2026-4412 / GHMC-8821"
                     className="w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
                   />
                 </div>
