@@ -9,7 +9,7 @@ import { RunAssessmentPanel } from "@/components/evidence/RunAssessmentPanel";
 import { CitizenDecisionPanel } from "@/components/reports/CitizenDecisionPanel";
 import { WorkspaceNav } from "@/components/ui/WorkspaceNav";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { MapPin, Clock } from "lucide-react";
+import { Building2, Clock, MapPin } from "lucide-react";
 
 function ReportDetailSkeleton() {
   return (
@@ -80,6 +80,10 @@ async function ReportDetailContent({
   const latestAssessment = assessments?.[0] ?? null;
   const latestReview = reviews?.[0] ?? null;
 
+  const locationDisplay =
+    [report.street_address, report.area_or_ward, report.city].filter(Boolean).join(", ") ||
+    "Location recorded";
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <Breadcrumbs
@@ -108,10 +112,21 @@ async function ReportDetailContent({
         </div>
         <h1 className="text-2xl font-bold mb-2">{report.title}</h1>
         <p className="text-sm text-slate-700 mb-3">{report.description}</p>
-        <p className="text-xs text-slate-500 flex items-center gap-1.5 mb-4">
-          <MapPin className="w-3.5 h-3.5" />
-          GVMC Ward 18 ({report.lat}, {report.lng}){report.landmark ? ` • ${report.landmark}` : ""}
-        </p>
+        <div className="space-y-1 mb-4 text-xs text-slate-500">
+          <p className="flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {locationDisplay} ({report.lat}, {report.lng})
+              {report.landmark ? ` • ${report.landmark}` : ""}
+            </span>
+          </p>
+          {report.authority_name && (
+            <p className="flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Civic Authority: {report.authority_name}</span>
+            </p>
+          )}
+        </div>
 
         <div className="grid sm:grid-cols-3 gap-3 text-xs">
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">

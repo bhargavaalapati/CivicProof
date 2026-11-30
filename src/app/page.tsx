@@ -6,6 +6,7 @@ import { HeroAnimatedContent } from "@/components/landing/HeroAnimatedContent";
 import { ScrollStorySection } from "@/components/landing/ScrollStorySection";
 import { MicroReveal } from "@/components/landing/MicroReveal";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { WhatsNewBar } from "@/components/ui/WhatsNewBar";
 import {
   ArrowRight,
   CheckCircle2,
@@ -87,7 +88,7 @@ export default function LandingPage() {
     <SmoothScrollProvider>
       <div className="min-h-screen flex flex-col text-slate-900">
         <LandingNav />
-
+        <WhatsNewBar />
         <main id="main-content" className="flex-1">
           {/* SINGLE CLEAN HERO SECTION */}
           <section className="relative isolate pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 overflow-hidden">

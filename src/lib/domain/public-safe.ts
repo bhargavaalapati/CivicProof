@@ -13,6 +13,8 @@ export interface RawReportForPublic {
   title: string;
   lat: number;
   lng: number;
+  city?: string | null;
+  area_or_ward?: string | null;
   landmark: string | null;
   external_status: ExternalStatus;
   citizen_review: CitizenReview;
@@ -61,6 +63,7 @@ export interface PublicSafeReportView {
 /**
  * Projects an internal report into a privacy-safe public view.
  * Returns null if the report is not explicitly shared or lacks a citizen decision.
+ * Intentionally excludes street_address and exact coordinates (~110m rounding).
  */
 export function buildPublicSafeReportView(params: {
   report: RawReportForPublic;
@@ -84,12 +87,16 @@ export function buildPublicSafeReportView(params: {
     report.public_summary.trim() ||
     `Citizen marked this ${report.category} report as "${report.citizen_review.replaceAll("_", " ")}".`;
 
+  const approximateLocality =
+    [report.area_or_ward, report.city].filter(Boolean).join(", ") ||
+    "GVMC Ward 18 – MVP Colony, Visakhapatnam";
+
   return {
     id: report.id,
     category: report.category,
     title: report.title,
     approximateLocation: {
-      locality: "GVMC Ward 18 – MVP Colony, Visakhapatnam",
+      locality: approximateLocality,
       approxLat: Number(report.lat.toFixed(3)),
       approxLng: Number(report.lng.toFixed(3)),
     },

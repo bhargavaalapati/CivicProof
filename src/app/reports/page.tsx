@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { WorkspaceNav } from "@/components/ui/WorkspaceNav";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { WhatsNewBar } from "@/components/ui/WhatsNewBar";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Plus, BookOpen, MapPin, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 
@@ -83,6 +84,7 @@ export default function ReportsListPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 flex flex-col">
       <WorkspaceNav />
+      <WhatsNewBar compact />
 
       {/* Compact Guidebook & Optional Demo Strip directly below Nav */}
       <div className="bg-white border-b border-slate-200/80">

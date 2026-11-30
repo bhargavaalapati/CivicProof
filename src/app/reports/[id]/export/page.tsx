@@ -64,6 +64,10 @@ async function ExportPacketContent({
   const latestReview = reviews?.[0] ?? null;
   const generatedTimestamp = new Date().toISOString();
 
+  const locationDisplay =
+    [report.street_address, report.area_or_ward, report.city].filter(Boolean).join(", ") ||
+    "Location recorded";
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Top Action Bar (Hidden in PDF Print) */}
@@ -100,7 +104,11 @@ async function ExportPacketContent({
         <section className="grid sm:grid-cols-2 gap-4 text-sm">
           <div className="space-y-1">
             <p>
-              <strong>Locality:</strong> GVMC Ward 18 – MVP Colony, Visakhapatnam
+              <strong>Location:</strong> {locationDisplay}
+            </p>
+            <p>
+              <strong>Civic Authority:</strong>{" "}
+              {report.authority_name || "Unknown local authority — general citizen evidence packet"}
             </p>
             <p>
               <strong>Coordinates:</strong> {report.lat}, {report.lng}
@@ -253,8 +261,8 @@ async function ExportPacketContent({
         <footer className="border-t border-slate-200 pt-4 text-xs text-slate-600 space-y-1">
           <p>
             <strong>Important Notice &amp; Scope Boundaries:</strong> CivicProof is an independent evidence-organization
-            prototype. It is not affiliated with GVMC or any government authority, and generating this packet does not
-            automatically submit a complaint.
+            prototype. It is not affiliated with any municipal corporation or government authority, and generating this
+            packet does not automatically submit a complaint.
           </p>
           <p>
             Provisional AI observations assess only whether the supplied images visibly correspond to one another. They
